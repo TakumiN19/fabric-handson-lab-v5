@@ -406,7 +406,10 @@ NOTEBOOKS["nb_08_create_agents"] = [
 | `taxi_ontology_agent` | Ontology `onto_taxi`（コンテキストソース） |
 
 設定内容はリポジトリの `config/agents.json` から `scripts/lab.py` が埋め込みます。何度実行しても同じ構成になります。"""),
-    code('''%pip install -q "fabric-data-agent-sdk==0.1.36a0"'''),
+    code('''import subprocess
+import sys
+
+subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "fabric-data-agent-sdk==0.1.36a0"])'''),
     code(RESULT_HELPER),
     code('''import base64
 import json

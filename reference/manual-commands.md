@@ -29,11 +29,14 @@
 | 05 | `python3 scripts/lab.py semantic-model [--apply]` | モデル定義の生成（`--apply` で作成・更新・更新処理） |
 | 05 | `python3 scripts/lab.py model-check` | DAX で主要な数値を期待値と照合 |
 | 07 | `python3 scripts/lab.py notebook deploy-run nb_07_prepare_ontology` | Ontology 用テーブルの準備（生成した Notebook） |
-| 07 | `python3 scripts/lab.py ontology [--apply]` | Ontology 定義の生成（`--apply` で作成・更新・読み戻し） |
+| 07 | `python3 scripts/lab.py ontology [--apply]` | Ontology V2（TMDL）定義の生成（`--apply` で SQL エンドポイント同期・作成／更新・読み戻し） |
+| 07 | `python3 scripts/lab.py ontology-ask [--list] "<質問>"` | Ontology V2 の MCP サポート判定（`tools/list`）と `ask_ontology` による自然言語照会 |
 | 08 | `python3 scripts/lab.py notebook deploy-run nb_08_create_agents` | Data Agent 2 つの作成・公開（生成した Notebook） |
+| 08 | `python3 scripts/lab.py ontology-agent` | `RunNotebook` のジョブトークン制約時に、委任ユーザートークンで `taxi_ontology_agent` に `onto_taxi` を接続・公開 |
 | 08 | `python3 scripts/lab.py agent-compare` | 2 つの Agent に同じ質問を送り比較 |
 | 08 | `python3 scripts/lab.py agent-ask <agent> "<質問>"` | 1 つの Agent に質問 |
-| 09 | `python3 ../../scripts/rayfin_az.py <rayfin のサブコマンド>` | Azure CLI のサインインで Rayfin を実行 |
+| 09・11 | `python3 ../../scripts/rayfin_az.py <rayfin のサブコマンド>` | Azure CLI のサインインで Rayfin を実行 |
+| 10 | `powerbi-report-author validate <PBIR パス>` | カスタムスキルでデジタル庁テーマを適用した PBIR レポートの検証 |
 
 Notebook には次の操作もあります。
 

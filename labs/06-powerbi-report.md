@@ -73,4 +73,4 @@ rpt_taxi_analysis: validate succeeded (errors: 0) / published
 | 検証エラーが残る | 「検証エラーの内容と修正方針を説明してから直して」 |
 | ライセンスエラー | Lab 05 のトラブルシュート（試用版の開始）を参照 |
 
-デザインを磨きたい場合は [任意 A](optional-a-ux.md) へ。次は **[Lab 07 — Ontology](07-ontology.md)** です。
+組織標準のデザインスキルでレポートを磨きたい場合は [Lab 10](10-digicho-dashboard-skill.md) へ。次は **[Lab 07 — Ontology](07-ontology.md)** です。

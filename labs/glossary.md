@@ -40,7 +40,7 @@
 | メジャー | DAX で書いた集計の定義 | `Trips`、`Total Amount` など |
 | DAX | セマンティックモデルのクエリ・計算言語 | `model-check`、ダッシュボード |
 | TMDL | セマンティックモデルや Ontology の定義を書くテキスト形式 | `lab.py` が生成し、API で配置 |
-| Ontology | 業務のエンティティ・プロパティ・関係・ルールを定義し、データにバインドする Fabric IQ のアイテム | `onto_taxi`（Lab 07） |
+| Ontology | 業務のエンティティ・プロパティ・関係・ルールを定義し、データにバインドする Fabric IQ のアイテム（本教材では新しい体験 V2 / TMDL を使用） | `onto_taxi`（Lab 07） |
 | エンティティ型 | 業務の概念（例: Trip、Zone）の定義 | `Trip`・`Zone`・`Vendor` |
 | バインディング | Ontology の定義を実データの列に対応付けること | Lakehouse の `onto_*` 表 |
 
@@ -49,8 +49,9 @@
 | 用語 | 定義 | 本ハンズオンでの使われ方 |
 |---|---|---|
 | Data Agent | 接続したデータに自然言語で質問できる Fabric のアイテム | `taxi_metrics_agent` と `taxi_ontology_agent`（Lab 08） |
-| MCP | AI が外部のツールやデータに接続するための標準プロトコル | 公開済み Data Agent に質問するときの接続方式 |
-| Fabric Apps / Rayfin | Fabric 上でホストするアプリとその開発 CLI・SDK | `taxi-insights`（Lab 09） |
+| MCP | AI が外部のツールやデータに接続するための標準プロトコル | Ontology（Lab 07）や公開済み Data Agent（Lab 08・09）への照会方式 |
+| カスタムスキル | `.github/skills/<名前>/SKILL.md` に配置し、標準プラグインの上にプロジェクト固有の手順や組織デザイン規約を重ねる仕組み | `ontology-v2`（Lab 07）、`powerbi-digicho-dashboard-authoring`（Lab 10） |
+| Fabric Apps / Rayfin | Fabric 上でホストするアプリとその開発 CLI・SDK | `taxi-insights`（Lab 09・11） |
 | Rayfin Functions | アプリのサーバー側で動く関数 | Data Agent の MCP をトークンを隠したまま呼ぶ |
 | デバイスコード認証 | 表示されたコードを別のブラウザで入力して認証する方式 | Codespaces での Copilot・Azure CLI のサインイン |
 | Microsoft Foundry | 独自の AI エージェントを開発・運用する Azure のプラットフォーム | 任意 B で Ontology を知識源として再利用 |

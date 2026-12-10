@@ -204,4 +204,4 @@ python3 ../../scripts/rayfin_az.py up status
 | チャットがタイムアウト | Agent の初回応答は遅いことがある。もう一度質問。続く場合は Lab 08 の `agent-ask` で Agent 単体を確認 |
 | チャットが 403 | 「Agent が公開済みか、Function の Agent ID が正しいか確認して」 |
 
-デザインを磨く場合は [任意 A](optional-a-ux.md)、Ontology を Foundry から使う場合は [任意 B](optional-b-foundry-ontology.md) へ進みます。
+次は **[Lab 10 — カスタムスキル拡張: デジタル庁デザインでレポートを作り直す](10-digicho-dashboard-skill.md)**、および **[Lab 11 — アプリライクな UX 開発: Fabric App をデザインシステムで磨く](11-rayfin-app-ux.md)** です。Ontology を Foundry から使う場合は [任意 B](optional-b-foundry-ontology.md) へ進みます。

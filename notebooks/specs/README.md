@@ -35,7 +35,7 @@ notebooks/specs/<名前>.md ──Copilot が生成──▶ work/notebooks/<名
 | 既定 Lakehouse | `taxi_lakehouse`。配置時に `lab.py` が設定するので、Notebook に ID やパスを書かない（`Files/...` と表名だけで参照） |
 | ID・資格情報 | GUID、トークン、パスワード、接続文字列を書かない |
 | プレースホルダー | `lab.py` が配置時に置き換える次の 2 つだけを使える: `{{WORKSHOP_CONFIG_B64}}`（`config/workshop.json` の Base64）、`{{AGENT_CONFIG_B64}}`（`config/agents.json` の Base64） |
-| パッケージ | `%pip install` は仕様書で許可された Notebook（nb_08）だけ。`!` のシェルコマンドは使わない |
+| パッケージ | `!` や `%pip install` のマジックコマンドは使わない（API の `RunNotebook` 実行で Spark セッション停止になるため、仕様書で許可された `nb_08` でのみ `subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", ...])` を使う） |
 | 書き込み | 仕様書の「出力」に書かれたテーブルと、結果ファイルだけ。元ファイル（`Files/raw` など）は変更しない |
 | 再実行 | 何度実行しても同じ結果（`mode("overwrite")` と `option("overwriteSchema", "true")`、既存アイテムの再利用） |
 | 時刻 | `spark.conf.set("spark.sql.session.timeZone", "UTC")` を最初に設定する |

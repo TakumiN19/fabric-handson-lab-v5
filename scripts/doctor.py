@@ -97,6 +97,10 @@ def main() -> int:
     except ValueError:
         add("WARN", "azure-login", "未サインイン（Lab 01 で実施）")
 
+    for custom_skill in ("ontology-v2", "powerbi-digicho-dashboard-authoring"):
+        skill_md = ROOT / ".github" / "skills" / custom_skill / "SKILL.md"
+        add("OK" if skill_md.exists() else "FAIL", f"skill:{custom_skill}", "同梱済み" if skill_md.exists() else "未検出（.github/skills を確認）")
+
     student = ROOT / ".github" / "student.local.md"
     add("OK" if student.exists() else "WARN", "student", "登録済み" if student.exists() else "未登録（Lab 00 の 0-5 で登録）")
 

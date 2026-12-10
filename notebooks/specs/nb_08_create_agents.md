@@ -16,7 +16,7 @@
 - 設定: `config/agents.json`。Notebook では **`{{AGENT_CONFIG_B64}}` を Base64 デコードした JSON** として読む
   （`lab.py` が配置時に埋め込む。Agent 名・指示・説明文を Notebook に直書きしない）。
   各 Agent の設定は `name`, `source`（`type` と `item`）, `description`, `instructions`（文字列の配列）を持つ。
-- パッケージ: 最初のコードセルで `%pip install -q "fabric-data-agent-sdk==0.1.36a0"`（この Notebook だけ許可。バージョン固定）
+- パッケージ: 最初のコードセルで `subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "fabric-data-agent-sdk==0.1.36a0"])` を実行する（`%pip install` マジックは API の `RunNotebook` 実行時に Spark セッション停止となるため使わない。バージョン固定）
 
 ## 使う SDK（`from fabric.dataagent.client import create_data_agent`）
 

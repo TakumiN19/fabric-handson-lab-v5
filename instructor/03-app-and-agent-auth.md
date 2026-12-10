@@ -41,12 +41,13 @@ V4 の `scripts/rayfin_az.py` は、Rayfin が公式にサポートする `RAYFI
 ## Data Agent（Lab 08）
 
 - 作成・公開は受講者の Copilot が [`notebooks/specs/nb_08_create_agents.md`](../notebooks/specs/nb_08_create_agents.md) から生成した `nb_08_create_agents` Notebook で、`fabric-data-agent-sdk==0.1.36a0` を使います（模範解答は `reference/notebooks/`）。
+  - パッケージ導入: 非対話の `RunNotebook` API では `%pip install` マジックが Spark セッション停止を起こすため、`subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", ...])` でドライバー環境に導入します。
   - セマンティックモデル: `add_staging_datasource`（公開 API）
-  - Ontology: `add_staging_ontology`（コンテキストソース。**Notebook の実行環境が必要**なため Notebook で実行）
+  - Ontology（V2）: `lab.py ontology` が各 Direct Lake パーティションに `ONT_*` アノテーション（`ONT_WorkspaceId` / `ONT_ItemId` / `ONT_ItemKind = Lakehouse` など）を付与しているため Data Agent からバインド可能です（未付与だと `502 NoIdentity=3` で拒否されます）。
   - 公開: `publish_staging`。公開時の説明文が MCP ツールの説明になります。
 - 追加直後のデータソースは一覧への反映が遅れることがあります。仕様書で再取得（10 秒 × 最大 6 回）を必須にしています。
-- Ontology の追加で `401 CUSTOMER_UNAUTHORIZED`（`Failed to generate MWC token for OntologyWorkload`）が返る場合は、テナントの Ontology / Data Agent 設定と受講者の権限を確認してください。Agent ごとに失敗を分けているため、`taxi_metrics_agent` は作成・公開されます。
-- Notebook 内の `%pip install` が実行時に許可されていない環境では失敗します（Gate G6）。
+- 非対話の `RunNotebook` 実行では、Spark ジョブトークンが `OntologyWorkload` の MWC トークンを発行できず `taxi_ontology_agent` が `401 CUSTOMER_UNAUTHORIZED`（`Failed to generate MWC token for OntologyWorkload`）を返す制限があります。その場合は `python3 scripts/lab.py ontology-agent` を実行すると、受講者の Azure CLI 委任ユーザートークンで `staging/ontologies` への接続と公開が完了します。
+- ネットワーク制限などで Notebook 内の `pip install` 自体が許可されていない環境では失敗します（Gate G6）。
   その場合は、ワークスペースに Environment を作成して SDK を登録し、Notebook に関連付けてください。
 - 代替（ポータル）: ワークスペース › **新しい項目 › Data agent** で作成し、データソースに `sm_taxi`／`onto_taxi` を追加して、
   `config/agents.json` の `instructions` を「Agent instructions」に貼り付けて公開します。

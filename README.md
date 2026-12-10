@@ -1,25 +1,27 @@
-# Microsoft Fabric × GitHub Copilot CLI ハンズオン Lab V4
+# Microsoft Fabric × GitHub Copilot CLI ハンズオン Lab V5
 
-GitHub Copilot CLI に日本語で指示し、Microsoft Fabric のデータ基盤から Ontology、Data Agent、
-Fabric App（Rayfin）までを構築するハンズオンです。
+GitHub Copilot CLI に日本語で指示し、Microsoft Fabric のデータ基盤から Ontology（V2）、Data Agent、
+Fabric App（Rayfin）、さらに組織標準カスタムスキルによるレポート刷新・アプリライクな UX 開発までを構築するハンズオンです。
 
-V3 からの主な変更点は次のとおりです。
+主な特徴は次のとおりです。
 
 | 変更点 | 内容 |
 |---|---|
 | 講師準備を独立 | [`instructor/`](instructor/00-overview.md) に準備・リハーサル・当日運用・片付けを手順化 |
 | 入力先を明示 | 各手順に「🤖 Copilot に入力」「⌨️ ターミナル」「🌐 ブラウザ」のどれか 1 つだけを表示 |
 | Notebook も Copilot が書く | 加工・Warehouse 作成・Agent 作成の Notebook は、仕様書から GitHub Copilot がコードを生成し、Fabric の Notebook アイテムとして配置・実行（答え合わせは教材提供の検証 Notebook） |
-| Ontology を追加 | セマンティックモデルとの違いを学び、Ontology（新しい体験）を API で作成 |
-| Data Agent を比較 | 同じ指示で接続先だけ異なる 2 つの Agent を Notebook で作り、同じ質問で比較 |
+| Ontology V2 を専用分離 | `fabric-skills` の旧体験 V1 定義と分離し、[`.github/skills/ontology-v2/`](.github/skills/ontology-v2/SKILL.md) と `lab.py` で新しい体験（V2 / TMDL）の作成・読み戻し・`ask_ontology` 照会を実行 |
+| Data Agent を比較 | 同じ指示で接続先だけ異なる 2 つの Agent を作成し、同じ質問で比較 |
 | Rayfin の認証を修正 | Codespaces でも止まらない認証ラッパーと、プロキシ不要の Data Agent チャット |
+| カスタムスキル拡張とアプリ UX | デジタル庁デザインをカスタムスキルとして重ねる Lab 10 と、デザインシステムでアプリライクに磨き込む Lab 11 を収録 |
 | 期待値を一本化 | [`tests/expected/expected.json`](tests/expected/expected.json) に全 Lab の検証値を集約 |
 
 ## 🧭 全体像
 
 ```text
 Lab 00 準備 → 01 サインイン → 02 Notebook で加工 → 03 ショートカット → 04 Warehouse
-      → 05 セマンティックモデル → 06 Power BI → 07 Ontology → 08 Data Agent 比較 → 09 Fabric App
+      → 05 セマンティックモデル → 06 Power BI → 07 Ontology (V2) → 08 Data Agent 比較 → 09 Fabric App
+      → 10 デジタル庁レポート（カスタムスキル拡張） → 11 アプリライクな UX 開発（Rayfin）
                                                            └─ 任意 B: Foundry から Ontology を再利用
 ```
 
@@ -33,21 +35,22 @@ Lab 00 準備 → 01 サインイン → 02 Notebook で加工 → 03 ショー�
 | 04 | [Warehouse（T-SQL Notebook）](labs/04-warehouse-tsql-notebook.md) | Warehouse、T-SQL Notebook、検証 Notebook | 25 分 |
 | 05 | [セマンティックモデル](labs/05-semantic-model.md) | Direct Lake モデル `sm_taxi` | 20 分 |
 | 06 | [Power BI レポート](labs/06-powerbi-report.md) | レポート `rpt_taxi_analysis` | 20 分 |
-| 07 | [Ontology](labs/07-ontology.md) | Ontology `onto_taxi`、準備 Notebook | 25 分 |
+| 07 | [Ontology（V2）](labs/07-ontology.md) | Ontology `onto_taxi`、準備 Notebook | 25 分 |
 | 08 | [Data Agent の比較](labs/08-data-agents.md) | Data Agent 2 つ、作成 Notebook | 30 分 |
 | 09 | [Fabric App（Rayfin）](labs/09-rayfin-app.md) | Fabric App `taxi-insights` | 35 分 |
-| 任意 A | [レポート／アプリの UX 改善](labs/optional-a-ux.md) | 改善版のレポート・アプリ | 20〜30 分 |
+| 10 | [カスタムスキル拡張: デジタル庁デザインでレポートを作り直す](labs/10-digicho-dashboard-skill.md) | デジタル庁スタイルの `rpt_taxi_analysis`（退避版 `rpt_taxi_analysis_v1`） | 20 分 |
+| 11 | [アプリライクな UX 開発: Fabric App をデザインシステムで磨く](labs/11-rayfin-app-ux.md) | Midnight Dispatch 適用・クロスフィルタ＆書き込み連携版の `taxi-insights` | 35 分 |
 | 任意 B | [Microsoft Foundry から Ontology を再利用](labs/optional-b-foundry-ontology.md) | Foundry Agent（別ワークショップ） | 30〜60 分 |
 | 📖 | [用語集](labs/glossary.md) | — | — |
 
-所要時間は暫定です（休憩・待ち時間を除き約 4 時間）。リハーサル結果で更新してください。
+所要時間は暫定です（Lab 00〜09 で約 4 時間、Lab 10〜11 を含め約 5 時間）。リハーサル結果で更新してください。
 
 ## 🚀 はじめかた（受講者）
 
 1. 講師から student 番号とパスワードを受け取ります。
 2. 下のボタンから Codespace を作成し、セットアップ完了まで待ちます（推奨）。
 
-   [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/TakumiN19/fabric-handson-lab-v4?quickstart=1)
+   [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/TakumiN19/fabric-handson-lab-v5?quickstart=1)
 
 3. [Lab 00](labs/00-setup.md) から順に進めます。
 
@@ -97,7 +100,8 @@ Codespace では次のツールが検証済みバージョンで自動導入さ�
 
 | パス | 内容 |
 |---|---|
-| `labs/` | 受講者向け手順書 |
+| `labs/` | 受講者向け手順書（Lab 00〜11、任意 B、用語集） |
+| `.github/skills/` | プロジェクト専用のカスタムスキル（`ontology-v2`、`powerbi-digicho-dashboard-authoring`） |
 | `instructor/` | 講師向けの準備・運用手順 |
 | `reference/` | 手動コマンド、ローカル環境、認証トラブルシュート |
 | `notebooks/specs/` | Copilot が Notebook を生成するための仕様書（受講者は `work/notebooks/` に生成。Git 対象外） |

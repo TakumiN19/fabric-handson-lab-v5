@@ -70,12 +70,20 @@ Azure / Fabric を操作する前に、必ずこのファイルを読む。フ�
 ## セマンティックモデル・Ontology・Data Agent
 
 - セマンティックモデルは `python3 scripts/lab.py semantic-model` でプレビュー後、`--apply` で配置する。
-- Ontology（新しい体験）は `python3 scripts/lab.py ontology` でプレビュー後、`--apply` で REST API から作成・更新する。
+- Ontology（新しい体験 / V2）は教材同梱の専用スキル `.github/skills/ontology-v2/SKILL.md` と `python3 scripts/lab.py ontology` / `ontology-ask` で操作する（`fabric-skills` プラグイン同梱の `ontology-cli` にある旧体験 V1 の JSON authoring は使わない）。
+  プレビュー後、`--apply` で汎用 Items API から作成・更新する（Lakehouse SQL 分析エンドポイントの `refreshMetadata` と、Data Agent バインドに必要な `ONT_*` パーティション注釈も自動で付与される）。
   TMDL を手書きで改変しない。旧体験（V1）の JSON 定義を作らない。
-- Data Agent は Copilot が仕様書から生成した `nb_08_create_agents` Notebook（fabric-data-agent-sdk）で作成・公開する。ポータル操作は
-  Notebook が失敗した場合の代替としてだけ案内する。
+- Ontology 単体への自然言語質問は `python3 scripts/lab.py ontology-ask "<質問>"`（ツール確認のみは `--list`）を使う。裏側で Ontology Agent MCP（`ontologyEndpoint`）の `tools/list`（V2 判定ゲート）→ `ask_ontology` を 1 回だけ呼び、応答を `.lab/ontology-last-answer.json` に保存する。表示整形のためだけに同じ質問を再送しない。生テーブルへの直接 SQL/KQL で代用しない。
+- Data Agent は Copilot が仕様書から生成した `nb_08_create_agents` Notebook（`fabric-data-agent-sdk`）で作成・公開する。API の `RunNotebook` 実行時に Spark ジョブトークンの制約で `taxi_ontology_agent` が `CUSTOMER_UNAUTHORIZED`（`OntologyWorkload` の MWC トークン制限）になった場合は、続けて `python3 scripts/lab.py ontology-agent` を実行し、Azure CLI の委任ユーザートークンで `onto_taxi` の接続と公開を完了する。ポータル操作は両方とも失敗した場合の代替としてだけ案内する。
 - Data Agent への質問は `python3 scripts/lab.py agent-ask` / `agent-compare`（公開済み Agent の MCP）を使う。
   回答を推測で補わない。取得できなかった根拠は「取得できない」と書く。
+
+## カスタムスキル（`.github/skills/`）
+
+このリポジトリには、導入済みプラグインの上にプロジェクト固有の知識・組織標準を重ねるカスタムスキルを同梱している。
+
+- `.github/skills/ontology-v2/`: Fabric IQ Ontology（新しい体験 / V2 / TMDL）の作成・更新・読み戻し・`ask_ontology` 照会を担当（`fabric-skills` の V1 authoring と分離）。
+- `.github/skills/powerbi-digicho-dashboard-authoring/`: `powerbi-authoring` の `powerbi-report-cli` の上に、デジタル庁「ダッシュボードデザインの実践ガイドブック」公式 7 パレット・1280×720 レイアウト規格・PBIR 検証クリーンアップ・`pivotTable` KPI 回避策を重ねる拡張スキル（Lab 10 で使用）。
 
 ## Rayfin（Fabric Apps）
 

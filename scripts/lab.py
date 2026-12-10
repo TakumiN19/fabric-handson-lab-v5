@@ -193,19 +193,28 @@ class Fabric:
                 raise LabError(f"Fabric API {method} {urllib.parse.urlparse(url).path} が HTTP {error.code} で失敗しました。{detail}")
         raise LabError("Fabric API の再試行回数を超えました。時間をおいて再実行してください。")
 
-    def lro(self, status: int, headers: dict[str, str], body: Any, *, want_result: bool = False) -> Any:
+    def lro(
+        self,
+        status: int,
+        headers: dict[str, str],
+        body: Any,
+        *,
+        want_result: bool = False,
+        req_headers: dict[str, str] | None = None,
+    ) -> Any:
         if status != 202:
             return body
-        location = headers.get("Location") or headers.get("location")
+        op_id = headers.get("x-ms-operation-id") or headers.get("X-Ms-Operation-Id")
+        location = f"{FABRIC_API}/operations/{op_id}" if op_id else (headers.get("Location") or headers.get("location"))
         if not location:
             return body
         while True:
             time.sleep(int(headers.get("Retry-After") or 5))
-            _, headers, state = self.request("GET", location)
+            _, headers, state = self.request("GET", location, headers=req_headers)
             current = (state or {}).get("status")
             if current == "Succeeded":
                 if want_result:
-                    return self.request("GET", location.rstrip("/") + "/result")[2]
+                    return self.request("GET", location.rstrip("/") + "/result", headers=req_headers)[2]
                 return state
             if current in ("Failed", "Cancelled"):
                 error = (state or {}).get("error") or {}
@@ -366,13 +375,17 @@ def cmd_shortcut(args: argparse.Namespace) -> None:
                       for s in shortcuts], ensure_ascii=False, indent=2))
 
 
+def refresh_sql_endpoint(fabric: Fabric, workspace_id: str, sql_endpoint_id: str) -> Any:
+    status, headers, body = fabric.request("POST", f"/workspaces/{workspace_id}/sqlEndpoints/{sql_endpoint_id}/refreshMetadata", {})
+    result = fabric.lro(status, headers, body, want_result=status == 202)
+    return result.get("value", result) if isinstance(result, dict) else result
+
+
 def cmd_refresh_sql_endpoint(args: argparse.Namespace) -> None:
     fabric, workspace_id = context()
     lakehouse = fabric.item(workspace_id, "Lakehouse", load_workshop()["items"]["lakehouse"])
     endpoint = wait_sql_endpoint(fabric, workspace_id, lakehouse["id"])  # type: ignore[index]
-    status, headers, body = fabric.request("POST", f"/workspaces/{workspace_id}/sqlEndpoints/{endpoint['id']}/refreshMetadata", {})
-    result = fabric.lro(status, headers, body, want_result=status == 202)
-    tables = result.get("value", result) if isinstance(result, dict) else result
+    tables = refresh_sql_endpoint(fabric, workspace_id, endpoint["id"])
     print(json.dumps({"refreshed": True, "tables": tables}, ensure_ascii=False, indent=2))
 
 
@@ -453,8 +466,14 @@ def check_notebook(name: str, reference: bool = False) -> dict[str, Any]:
             problems.append(f"セル {index}: 出力を消してください（outputs [] / execution_count null）")
         source = "".join(lines)
         magic = [line for line in lines if line.lstrip().startswith(("%", "!"))]
-        if magic and not (spec.get("pip") and all(line.lstrip().startswith("%pip install") for line in magic)):
-            problems.append(f"セル {index}: %pip / シェルコマンドはこの Notebook では使えません")
+        if magic:
+            if spec.get("pip") and all(line.lstrip().startswith("%pip install") for line in magic):
+                problems.append(
+                    f"セル {index}: %pip install は API の RunNotebook 実行でセッション停止になるため、"
+                    'subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", ...]) を使ってください'
+                )
+            else:
+                problems.append(f"セル {index}: %pip / シェルコマンドはこの Notebook では使えません")
         body = "".join(line for line in lines if not line.lstrip().startswith(("%", "!")))
         for placeholder in allowed:
             body = body.replace(placeholder, "e30=")
@@ -744,9 +763,47 @@ ONTOLOGY_RELATIONSHIPS = [
     ("droppedOffIn", "Trip", "Zone", ("onto_trips", "DOLocationID", "onto_zones", "LocationID"), False),
     ("recordedBy", "Trip", "Vendor", ("onto_trips", "VendorID", "onto_vendors", "VendorID"), True),
 ]
+ONTOLOGY_PROPERTY_DESCRIPTIONS: dict[tuple[str, str], str] = {
+    ("Trip", "trip_id"): "Unique deterministic trip identifier (1..37948).",
+    ("Trip", "VendorID"): "Vendor code (1 = Creative Mobile Technologies, LLC; 2 = VeriFone Inc.).",
+    ("Trip", "PULocationID"): "Pickup taxi zone LocationID (join via pickedUpIn relationship).",
+    ("Trip", "DOLocationID"): "Dropoff taxi zone LocationID (join via droppedOffIn relationship).",
+    ("Trip", "lpep_pickup_datetime"): "Meter engagement UTC timestamp.",
+    ("Trip", "pickup_date"): "Pickup calendar date in April 2026.",
+    ("Trip", "pickup_hour"): "Pickup hour of day (0..23).",
+    ("Trip", "passenger_count"): "Driver-reported number of passengers.",
+    ("Trip", "passenger_group"): "Passenger group category: single (1) or group (2+).",
+    ("Trip", "trip_distance"): "Elapsed trip distance in miles.",
+    ("Trip", "trip_duration_minutes"): "Trip duration in minutes.",
+    ("Trip", "fare_amount"): "Metered time-and-distance fare in USD.",
+    ("Trip", "tip_amount"): "Tip amount in USD.",
+    ("Trip", "total_amount"): "Total amount charged to passengers in USD (revenue / 売上合計).",
+    ("Trip", "payment_type_name"): "Payment method name (Credit card, Cash, etc.).",
+    ("Trip", "trip_type_name"): "Trip type name (Street-hail or Dispatch).",
+    ("Zone", "LocationID"): "Unique NYC TLC taxi zone identifier.",
+    ("Zone", "Borough"): "NYC borough name (Manhattan, Brooklyn, Queens, Bronx, Staten Island, EWR, Unknown, N/A).",
+    ("Zone", "Zone"): "NYC TLC taxi zone name (e.g., East Harlem North, Park Slope).",
+    ("Zone", "service_zone"): "TLC service zone classification (Boro Zone, Yellow Zone, Airports, EWR).",
+    ("Vendor", "VendorID"): "Unique TPEP/LPEP technology vendor identifier.",
+    ("Vendor", "vendor_name"): "Technology provider name (Creative Mobile Technologies, LLC or VeriFone Inc.).",
+}
+ONTOLOGY_RELATIONSHIP_META: dict[str, tuple[str, str]] = {
+    "pickedUpIn": ("pickedUpIn", "Pickup zone where the trip started (乗車地: Trip.PULocationID -> Zone.LocationID)."),
+    "droppedOffIn": ("droppedOffIn", "Dropoff zone where the trip ended (降車地: Trip.DOLocationID -> Zone.LocationID)."),
+    "recordedBy": ("recordedBy", "Technology vendor that recorded the trip (記録ベンダー: Trip.VendorID -> Vendor.VendorID)."),
+}
 
 
-def ontology_parts(name: str, sql_endpoint: str, sql_endpoint_id: str) -> list[dict[str, str]]:
+def ontology_parts(
+    name: str,
+    sql_endpoint: str,
+    sql_endpoint_id: str,
+    *,
+    workspace_id: str = "",
+    lakehouse_id: str = "",
+    lakehouse_name: str = "",
+    workspace_name: str = "",
+) -> list[dict[str, str]]:
     files: dict[str, str] = {
         ".platform": json.dumps({
             "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
@@ -761,15 +818,29 @@ def ontology_parts(name: str, sql_endpoint: str, sql_endpoint_id: str) -> list[d
         ),
         "namespaces/default.tmdl": "namespace default\n\tlineageTag: default\n",
     }
+    ont_annotations: list[tuple[str, str]] = []
+    if workspace_id and lakehouse_id:
+        ont_annotations = [
+            ("ONT_WorkspaceId", workspace_id),
+            ("ONT_ItemId", lakehouse_id),
+            ("ONT_ItemKind", "Lakehouse"),
+            ("ONT_ItemName", lakehouse_name or "taxi_lakehouse"),
+        ]
+        if workspace_name:
+            ont_annotations.append(("ONT_WorkspaceName", workspace_name))
     model = ["model Model", ""]
     for table, columns in ONTOLOGY_TABLES.items():
         model.append(f"ref table {table}")
         lines = [f"table {table}", f"\tlineageTag: {tag('onto', table)}", ""]
         for column, data_type in columns:
-            lines += [f"\tcolumn {column}", f"\t\tdataType: {data_type}", f"\t\tlineageTag: {tag('onto', table, column)}",
-                      f"\t\tsourceColumn: {column}", ""]
+            lines += [f"\tcolumn {column}", f"\t\tdataType: {data_type}"]
+            if data_type == "dateTime":
+                lines.append("\t\tformatString: General Date")
+            lines += [f"\t\tlineageTag: {tag('onto', table, column)}", f"\t\tsourceColumn: {column}", ""]
         lines += [f"\tpartition {table} = entity", "\t\tmode: directLake", "\t\tsource", f"\t\t\tentityName: {table}",
                   "\t\t\tschemaName: dbo", "\t\t\texpressionSource: DatabaseQuery", ""]
+        for ann_key, ann_val in ont_annotations:
+            lines += [f"\t\tannotation {ann_key} = {ann_val}", ""]
         files[f"tables/{table}.tmdl"] = "\n".join(lines)
     model.append("")
     for entity, table, key, description in ONTOLOGY_ENTITIES:
@@ -777,6 +848,9 @@ def ontology_parts(name: str, sql_endpoint: str, sql_endpoint_id: str) -> list[d
         lines = [f"/// {description}", f"entity {entity}", f"\tlineageTag: {tag('onto', 'entity', entity)}",
                  f"\tbackingTable: {table}", f"\tkeyProperty: {key}", ""]
         for column, data_type in ONTOLOGY_TABLES[table]:
+            prop_desc = ONTOLOGY_PROPERTY_DESCRIPTIONS.get((entity, column))
+            if prop_desc:
+                lines.append(f"\t/// {prop_desc}")
             lines += [f"\tproperty {column}", f"\t\tdataType: {data_type}", f"\t\tlineageTag: {tag('onto', entity, column)}", "",
                       "\t\tbackingConfiguration", f"\t\t\tvalueColumn: {table}.{column}", ""]
         files[f"entities/{entity}.tmdl"] = "\n".join(lines)
@@ -789,7 +863,11 @@ def ontology_parts(name: str, sql_endpoint: str, sql_endpoint_id: str) -> list[d
         if not active:
             relationships.append("\tisActive: false")
         relationships.append("")
-        entity_relationships += [f"entityRelationship {rel_name}", f"\tlineageTag: {tag('onto', 'relationship', rel_name)}",
+        rel_label, rel_desc = ONTOLOGY_RELATIONSHIP_META.get(rel_name, (rel_name, ""))
+        if rel_desc:
+            entity_relationships.append(f"/// {rel_desc}")
+        entity_relationships += [f"entityRelationship {rel_name}", f"\tlabel: {rel_label}",
+                                 f"\tlineageTag: {tag('onto', 'relationship', rel_name)}",
                                  f"\tfromEntity: {from_entity}", f"\ttoEntity: {to_entity}", "", "\tbackingConfiguration",
                                  f"\t\trelationship: {backing}", ""]
     files["relationships.tmdl"] = "\n".join(relationships)
@@ -884,55 +962,172 @@ def cmd_model_check(args: argparse.Namespace) -> None:
         raise LabError("モデルの数値が期待値と一致しません。差分は checks を参照してください。")
 
 
+ONTOLOGY_SKILL_HEADERS = {"x-ms-fabric-skill": "ontology-cli"}
+
+
+def deploy_ontology_v2(fabric: Fabric, workspace_id: str, ontology_name: str, parts: list[dict[str, str]]) -> dict[str, Any]:
+    existing = fabric.item(workspace_id, "Ontology", ontology_name, required=False)
+    if existing:
+        status, headers, body = fabric.request(
+            "POST",
+            f"/workspaces/{workspace_id}/items/{existing['id']}/updateDefinition?updateMetadata=true",
+            {"definition": {"parts": parts}},
+            headers=ONTOLOGY_SKILL_HEADERS,
+        )
+    else:
+        status, headers, body = fabric.request(
+            "POST",
+            f"/workspaces/{workspace_id}/items",
+            {
+                "displayName": ontology_name,
+                "type": "Ontology",
+                "description": "NYC green taxi trips, zones and vendors (Ontology V2 / TMDL)",
+                "definition": {"parts": parts},
+            },
+            headers=ONTOLOGY_SKILL_HEADERS,
+        )
+    fabric.lro(status, headers, body, req_headers=ONTOLOGY_SKILL_HEADERS)
+    ontology = fabric.item(workspace_id, "Ontology", ontology_name)
+    status, headers, body = fabric.request(
+        "POST",
+        f"/workspaces/{workspace_id}/items/{ontology['id']}/getDefinition",  # type: ignore[index]
+        {},
+        headers=ONTOLOGY_SKILL_HEADERS,
+    )
+    definition = fabric.lro(status, headers, body, want_result=True, req_headers=ONTOLOGY_SKILL_HEADERS) or {}
+    returned = sorted(p["path"] for p in (definition.get("definition") or {}).get("parts", []))
+    if "database.tmdl" not in returned or "entityRelationships.tmdl" not in returned:
+        raise LabError(f"Ontology {ontology_name} の読み戻しに V2 TMDL パートが見つかりません: {returned}")
+    return {
+        "ontology": ontology_name,
+        "id": ontology["id"],  # type: ignore[index]
+        "returnedParts": returned,
+        "link": portal_link(workspace_id, "ontologies", ontology["id"]),  # type: ignore[index]
+    }
+
+
 def cmd_ontology(args: argparse.Namespace) -> None:
     fabric, workspace_id = context()
     workshop = load_workshop()["items"]
     lakehouse = fabric.item(workspace_id, "Lakehouse", workshop["lakehouse"])
     endpoint = wait_sql_endpoint(fabric, workspace_id, lakehouse["id"])  # type: ignore[index]
-    parts = ontology_parts(workshop["ontology"], endpoint["connectionString"], endpoint["id"])  # type: ignore[index]
+    parts = ontology_parts(
+        workshop["ontology"],
+        endpoint["connectionString"],
+        endpoint["id"],
+        workspace_id=workspace_id,
+        lakehouse_id=lakehouse["id"],  # type: ignore[index]
+        lakehouse_name=lakehouse["displayName"],  # type: ignore[index]
+        workspace_name=fabric.student["workspace"],
+    )
     preview = write_preview("ontology", parts)
     output: dict[str, Any] = {"preview": str(preview.relative_to(ROOT)), "parts": [p["path"] for p in parts]}
     if args.apply:
-        existing = fabric.item(workspace_id, "Ontology", workshop["ontology"], required=False)
-        if existing:
-            status, headers, body = fabric.request("POST", f"/workspaces/{workspace_id}/ontologies/{existing['id']}/updateDefinition?updateMetadata=true", {"definition": {"parts": parts}})
-        else:
-            status, headers, body = fabric.request("POST", f"/workspaces/{workspace_id}/ontologies", {
-                "displayName": workshop["ontology"], "description": "NYC green taxi trips, zones and vendors (Lab V4)", "definition": {"parts": parts}})
-        fabric.lro(status, headers, body)
-        ontology = fabric.item(workspace_id, "Ontology", workshop["ontology"])
-        status, headers, body = fabric.request("POST", f"/workspaces/{workspace_id}/ontologies/{ontology['id']}/getDefinition", {})  # type: ignore[index]
-        definition = fabric.lro(status, headers, body, want_result=True) or {}
-        returned = sorted(p["path"] for p in (definition.get("definition") or {}).get("parts", []))
-        output.update({"ontology": workshop["ontology"], "id": ontology["id"], "returnedParts": returned,  # type: ignore[index]
-                       "link": portal_link(workspace_id, "ontologies", ontology["id"])})  # type: ignore[index]
+        refresh_sql_endpoint(fabric, workspace_id, endpoint["id"])
+        output["sqlEndpointRefreshed"] = True
+        output.update(deploy_ontology_v2(fabric, workspace_id, workshop["ontology"], parts))
     print(json.dumps(output, ensure_ascii=False, indent=2))
 
 
-# --------------------------------------------------------------------------- commands: data agents
+# --------------------------------------------------------------------------- commands: ontology & data agents MCP
 
 
-def mcp_post(url: str, bearer: str, payload: dict[str, Any], session: str | None) -> tuple[dict[str, Any] | None, str | None]:
+def mcp_post(
+    url: str,
+    bearer: str,
+    payload: dict[str, Any],
+    session: str | None,
+    *,
+    extra_headers: dict[str, str] | None = None,
+    label: str = "Data Agent MCP",
+) -> tuple[dict[str, Any] | None, str | None]:
     headers = {"Authorization": f"Bearer {bearer}", "Content-Type": "application/json",
                "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-03-26"}
     if session:
         headers["Mcp-Session-Id"] = session
-    request = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST", headers=headers)
+    if extra_headers:
+        headers.update(extra_headers)
+    request = urllib.request.Request(url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"), method="POST", headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=600) as response:
             session = response.headers.get("Mcp-Session-Id") or session
             content_type = (response.headers.get("Content-Type") or "").lower()
             text = response.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as error:
-        raise LabError(f"Data Agent MCP が HTTP {error.code} を返しました。Agent が公開済みか、データへのアクセス権があるか確認してください。")
-    if "id" not in payload or not ("json" in content_type or "event-stream" in content_type):
+        detail = ""
+        try:
+            parsed = json.loads(error.read().decode("utf-8", "replace"))
+            detail = f" ({parsed.get('errorCode', '')}: {parsed.get('message', '')})".rstrip()
+        except ValueError:
+            pass
+        raise LabError(f"{label} が HTTP {error.code} を返しました。{detail}")
+    if "id" not in payload or not ("json" in content_type or "event-stream" in content_type or text.lstrip().startswith("{") or "data:" in text):
         return None, session
-    data_lines = [line[5:].strip() for line in text.splitlines() if line.startswith("data:")]
-    messages = [json.loads(line) for line in data_lines if line] if data_lines else [json.loads(text)]
+    data_lines = [line[5:].strip() for line in text.splitlines() if line.startswith("data:") and line[5:].strip()]
+    messages = [json.loads(line) for line in data_lines] if data_lines else [json.loads(text)]
     message = next((m for m in messages if m.get("id") == payload["id"]), messages[-1])
     if message.get("error"):
-        raise LabError(f"Data Agent MCP エラー: {message['error'].get('message', '')}")
+        raise LabError(f"{label} エラー: {message['error'].get('message', '')}")
     return message.get("result") or {}, session
+
+
+def ask_ontology(fabric: Fabric, workspace_id: str, ontology_name: str, question: str | None = None, *, list_only: bool = False) -> dict[str, Any]:
+    ontology = fabric.item(workspace_id, "Ontology", ontology_name)
+    url = f"{FABRIC_API}/mcp/dataPlane/workspaces/{workspace_id}/items/{ontology['id']}/ontologyEndpoint"  # type: ignore[index]
+    bearer = token(FABRIC_RESOURCE, fabric.tenant)
+    listed, session = mcp_post(
+        url,
+        bearer,
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+        None,
+        extra_headers=ONTOLOGY_SKILL_HEADERS,
+        label="Ontology MCP",
+    )
+    tools = [t.get("name", "") for t in (listed or {}).get("tools") or []]
+    if "ask_ontology" not in tools:
+        raise LabError(
+            f"Ontology {ontology_name} に ask_ontology ツールがありません（tools={tools}）。"
+            "旧体験（V1）の Ontology では自然言語照会は未対応です。"
+            "`python3 scripts/lab.py ontology --apply` で新しい体験（V2）として作成・更新してください。"
+        )
+    if list_only:
+        return {"ontology": ontology_name, "id": ontology["id"], "v2Supported": True, "tools": tools}  # type: ignore[index]
+    if not question or len(question.strip()) < 3:
+        raise LabError("質問文を指定してください（3 文字以上）。ツール確認だけなら --list を付けます。")
+    started = time.time()
+    called, _ = mcp_post(
+        url,
+        bearer,
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "ask_ontology", "arguments": {"request": question}}},
+        session,
+        extra_headers=ONTOLOGY_SKILL_HEADERS,
+        label="Ontology MCP",
+    )
+    elapsed = round(time.time() - started, 1)
+    answer = "\n".join(block.get("text", "") for block in (called or {}).get("content", []) if block.get("type") == "text").strip()
+    is_error = bool((called or {}).get("isError"))
+    saved_path = ROOT / ".lab" / "ontology-last-answer.json"
+    saved_path.parent.mkdir(parents=True, exist_ok=True)
+    result_payload = {
+        "ontology": ontology_name,
+        "id": ontology["id"],  # type: ignore[index]
+        "question": question,
+        "answer": answer,
+        "isError": is_error,
+        "tools": tools,
+        "seconds": elapsed,
+        "saved": str(saved_path.relative_to(ROOT)),
+    }
+    saved_path.write_text(json.dumps({**result_payload, "rawResult": called}, ensure_ascii=False, indent=2), encoding="utf-8")
+    if is_error:
+        raise LabError(f"Ontology Agent がエラーを返しました（詳細は {saved_path.relative_to(ROOT)}）: {answer[:400]}")
+    return result_payload
+
+
+def cmd_ontology_ask(args: argparse.Namespace) -> None:
+    fabric, workspace_id = context()
+    name = load_workshop()["items"]["ontology"]
+    print(json.dumps(ask_ontology(fabric, workspace_id, name, args.question, list_only=args.list), ensure_ascii=False, indent=2))
 
 
 def ask_agent(fabric: Fabric, workspace_id: str, agent_name: str, question: str) -> dict[str, Any]:
@@ -956,6 +1151,76 @@ def ask_agent(fabric: Fabric, workspace_id: str, agent_name: str, question: str)
     answer = "\n".join(block.get("text", "") for block in (called or {}).get("content", []) if block.get("type") == "text").strip()
     return {"agent": agent_name, "question": question, "answer": answer, "isError": bool((called or {}).get("isError")),
             "seconds": round(time.time() - started)}
+
+
+def publish_ontology_agent(fabric: Fabric, workspace_id: str) -> dict[str, Any]:
+    """Attach the V2 ontology to taxi_ontology_agent and publish using delegated user auth.
+
+    Why: headless Spark RunNotebook job tokens cannot mint an MWC token for OntologyWorkload
+    (401 CUSTOMER_UNAUTHORIZED on staging/ontologies), whereas the participant's delegated
+    Azure CLI sign-in succeeds directly against the Data Agent workload route.
+    """
+    agents_cfg = json.loads((ROOT / "config" / "agents.json").read_text(encoding="utf-8"))["ontologyAgent"]
+    agent_name = agents_cfg["name"]
+    ontology_name = agents_cfg["source"]["item"]
+    ontology = fabric.item(workspace_id, "Ontology", ontology_name)
+    agent = ensure_item(fabric, workspace_id, "DataAgent", agent_name, {})
+    _, _, ws_details = fabric.request("GET", f"/workspaces/{workspace_id}")
+    capacity_id = ws_details.get("capacityId")
+    if not capacity_id:
+        raise LabError(f"ワークスペース {workspace_id} に Fabric 容量が割り当てられていません。")
+    _, _, cluster = fabric.request(
+        "GET",
+        "https://api.fabric.microsoft.com/powerbi/globalservice/v201606/clusterDetails",
+        resource=POWERBI_RESOURCE,
+    )
+    cluster_url = str(cluster.get("clusterUrl") or "").rstrip("/")
+    if not urllib.parse.urlparse(cluster_url).hostname or not str(urllib.parse.urlparse(cluster_url).hostname).endswith(".analysis.windows.net"):
+        raise LabError(f"想定外のクラスター URL です: {cluster_url}")
+    _, _, mwc = fabric.request(
+        "POST",
+        f"{cluster_url}/metadata/v201606/generatemwctokenv2",
+        {"capacityObjectId": capacity_id, "workspaceObjectId": workspace_id, "workloadType": "ML"},
+        resource=POWERBI_RESOURCE,
+    )
+    host = str(mwc.get("TargetUriHost") or "")
+    if not host.endswith(".pbidedicated.windows.net"):
+        raise LabError(f"想定外のワークロードホストです: {host}")
+    workload_url = (
+        f"https://{host}/webapi/capacities/{capacity_id}/workloads/ML/DataAgent/Automatic/v1"
+        f"/workspaces/{workspace_id}/dataagents/{agent['id']}/staging/ontologies"
+    )
+    fabric.request(
+        "POST",
+        workload_url,
+        {
+            "ontologyReference": {"referenceType": "ById", "itemId": ontology["id"], "workspaceId": workspace_id},  # type: ignore[index]
+            "displayName": ontology_name,
+        },
+        resource=POWERBI_RESOURCE,
+    )
+    fabric.request(
+        "PATCH",
+        f"/workspaces/{workspace_id}/dataAgents/{agent['id']}/staging/settings",
+        {"aiInstructions": "\n".join(agents_cfg["instructions"])},
+    )
+    fabric.request(
+        "POST",
+        f"/workspaces/{workspace_id}/dataAgents/{agent['id']}/staging/publish",
+        {"publishedDescription": agents_cfg["description"]},
+    )
+    return {
+        "agent": agent_name,
+        "id": agent["id"],
+        "ontology": ontology_name,
+        "ontologyId": ontology["id"],  # type: ignore[index]
+        "published": True,
+    }
+
+
+def cmd_ontology_agent(args: argparse.Namespace) -> None:
+    fabric, workspace_id = context()
+    print(json.dumps(publish_ontology_agent(fabric, workspace_id), ensure_ascii=False, indent=2))
 
 
 def cmd_agent_ask(args: argparse.Namespace) -> None:
@@ -1008,9 +1273,14 @@ def main() -> int:
     model.add_argument("--apply", action="store_true")
     model.set_defaults(func=cmd_semantic_model)
     sub.add_parser("model-check", help="Compare semantic model numbers with tests/expected").set_defaults(func=cmd_model_check)
-    ontology = sub.add_parser("ontology", help="Generate (and with --apply deploy) the new-experience ontology")
+    ontology = sub.add_parser("ontology", help="Generate (and with --apply deploy) the new-experience V2 ontology")
     ontology.add_argument("--apply", action="store_true")
     ontology.set_defaults(func=cmd_ontology)
+    onto_ask = sub.add_parser("ontology-ask", help="Ask the new-experience V2 ontology through its MCP endpoint")
+    onto_ask.add_argument("--list", action="store_true", help="Verify V2 support gate (tools/list) without calling ask_ontology")
+    onto_ask.add_argument("question", nargs="?", help="Business question for ask_ontology")
+    onto_ask.set_defaults(func=cmd_ontology_ask)
+    sub.add_parser("ontology-agent", help="Attach V2 ontology to taxi_ontology_agent and publish with delegated auth").set_defaults(func=cmd_ontology_agent)
     ask = sub.add_parser("agent-ask", help="Ask a published Data Agent through MCP")
     ask.add_argument("agent")
     ask.add_argument("question")

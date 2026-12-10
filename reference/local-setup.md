@@ -6,8 +6,8 @@ Codespaces を使えない場合だけ実施します。バージョンは [`con
 ## 1. 教材を取得する
 
 ```bash
-git clone https://github.com/TakumiN19/fabric-handson-lab-v4.git
-cd fabric-handson-lab-v4
+git clone https://github.com/TakumiN19/fabric-handson-lab-v5.git
+cd fabric-handson-lab-v5
 ```
 
 Git がない場合は、GitHub の **Code › Download ZIP** で取得して展開し、VS Code でフォルダーを開きます。

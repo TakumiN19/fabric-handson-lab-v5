@@ -31,7 +31,8 @@ sm_taxi に接続する taxi_metrics_agent と、onto_taxi に接続する taxi_
 - 仕様書 [`notebooks/specs/nb_08_create_agents.md`](../notebooks/specs/nb_08_create_agents.md) から Notebook を生成します。
   - Agent 名・指示は書かず、`{{AGENT_CONFIG_B64}}`（配置時に `config/agents.json` が埋め込まれる）から読む
   - 追加直後のデータソースが一覧に出るまで待つ・Agent ごとに失敗を分ける、といった堅牢化も仕様書どおりに入れる
-- `python3 scripts/lab.py notebook check nb_08_create_agents` で約束を確認してから、`python3 scripts/lab.py notebook deploy-run nb_08_create_agents` で配置・実行します。
+- `python3 scripts/lab.py notebook check nb_08_create_agents` で約束を確認してから、`python3 scripts/lab.py notebook deploy-run nb_08_create_agents` で配置・実行します（`RunNotebook` 実行時に Spark セッションが停止しないよう、`%pip` マジックではなく `subprocess.check_call([sys.executable, "-m", "pip", "install", ...])` で SDK を導入します）。
+- API の `RunNotebook` 実行では、Spark のジョブトークンから `OntologyWorkload` 用の MWC トークンを発行できない制限により、`taxi_ontology_agent` だけ `CUSTOMER_UNAUTHORIZED` になることがあります。その場合、Copilot は続けて `python3 scripts/lab.py ontology-agent` を実行し、あなたの Azure CLI の委任ユーザートークンで `onto_taxi`（V2）の接続と公開を完了します。
 - 失敗したら `result.error` とセル出力から原因を説明し、生成した Notebook を直して再実行します（模範解答は `--reference`）。
 - Notebook 内では `fabric-data-agent-sdk` を使い、次を順に実行します（何度実行しても同じ構成になる）
 
@@ -119,6 +120,7 @@ taxi_ontology_agent に「Brooklyn で降車したトリップが最も多い乗
 
 | 症状 | 🤖 Copilot に入力 |
 |---|---|
+| `CUSTOMER_UNAUTHORIZED`（`OntologyWorkload`） | Spark ジョブトークンの制限。「`python3 scripts/lab.py ontology-agent` で委任トークンから `taxi_ontology_agent` の接続と公開を完了して」 |
 | `IndexError` / データソースが見つからない | 追加直後の反映待ちが不足。「仕様書の反映待ちのルールどおりに Notebook を直して再実行して」 |
 | `HTTP 403` / `404`（MCP） | 「Agent が公開済みか確認して。公開されていなければ nb_08_create_agents を再実行して」 |
 | 回答が「データがない」 | 公開直後は数分かかることがある。数分待って再質問 |

@@ -38,8 +38,8 @@
 | G2b Notebook 生成 | 受講者の Copilot が `notebooks/specs/` から生成した Notebook が `notebook check` を通り、検証 Notebook で `passed: true` | Lab 02〜04・07・08 | `notebook deploy-run <名前> --reference`（模範解答）で進め、差分を後で解説 |
 | G3 T-SQL Notebook | `nb_04_build_warehouse` が API 実行で完了する | Lab 04 | ポータルで開いて「すべて実行」（生成した Notebook は配置済み） |
 | G4 Direct Lake | `sm_taxi` が Warehouse の OneLake データで表示できる | Lab 05〜06 | ポータルでモデルの「更新」 |
-| G5 Ontology | `onto_taxi` が API で作成され、定義を読み戻せる | Lab 07 | 講師が作成済み定義を確認し、エラーを `instructor/` に記録 |
-| G6 Data Agent | `nb_08_create_agents` で 2 Agent が作成・公開される | Lab 08 | [03](03-app-and-agent-auth.md) のポータル手順 |
+| G5 Ontology | `onto_taxi`（V2 / TMDL）が API で作成・読み戻しでき、`lab.py ontology-ask` で 2,340 件が返る | Lab 07 | 講師が作成済み定義を確認し、エラーを `instructor/` に記録 |
+| G6 Data Agent | `nb_08_create_agents`（および必要時 `lab.py ontology-agent`）で 2 Agent が作成・公開される | Lab 08 | [03](03-app-and-agent-auth.md) のポータル手順 |
 | G7 Agent の MCP | `agent-compare` で両 Agent から回答が返る | Lab 08 | ポータルの Agent チャットで同じ質問 |
 | G8 Rayfin | `rayfin_az.py up` でデプロイでき、別ブラウザの受講者でダッシュボード・入力・チャットが動く | Lab 09 | [03](03-app-and-agent-auth.md) の確認項目で切り分け |
 
@@ -52,7 +52,7 @@
 | 配布物 | 受講者に渡す方法 |
 |---|---|
 | student 番号とパスワード | 個別に配布（メール・チャットに平文で残さない） |
-| リポジトリ URL | `https://github.com/TakumiN19/fabric-handson-lab-v4` |
+| リポジトリ URL | `https://github.com/TakumiN19/fabric-handson-lab-v5` |
 | 開催設定 | 既定は `config/workshop.json`。別テナントで開催する場合は `config/workshop.local.json` を配布 |
 | 講師への連絡方法 | Teams など |
 

@@ -34,8 +34,8 @@ Ontology の価値は、業務用語と関係を名前付きで定義し、複�
 - バインド先は Lakehouse の Delta 表です（`onto_trips`・`onto_zones`・`onto_vendors`）。
 
 > [!NOTE]
-> 公式ドキュメントには「セマンティックモデルにバインドした Ontology は Data Agent で動作しない」という既知の問題があります。
-> そのため、この Ontology はセマンティックモデルではなく、同じ加工済みデータを持つ Lakehouse の表にバインドします。
+> - 公式ドキュメントには「セマンティックモデルにバインドした Ontology は Data Agent で動作しない」という既知の制限があります。そのため、この Ontology はセマンティックモデルではなく、同じ加工済みデータを持つ Lakehouse の Delta 表にバインドします。
+> - `fabric-skills` プラグイン同梱の `ontology-cli` にある `authoring` モードは **旧体験（V1）の JSON 定義専用** です。本教材では、新しい体験（V2 / TMDL）を確実に扱うため、教材専用のカスタムスキル [`.github/skills/ontology-v2/SKILL.md`](../.github/skills/ontology-v2/SKILL.md) と `scripts/lab.py` の `ontology` / `ontology-ask` コマンドへ明確に分離しています。
 
 ---
 
@@ -71,15 +71,16 @@ Lab 07 の Ontology onto_taxi の定義を生成して、エンティティ・�
 
 🤖 **Copilot の動き**
 
-1. `python3 scripts/lab.py ontology` で新しい体験の定義（TMDL）を生成し、`.lab/ontology/` に保存して説明します。
-   - `tables/`（バインド先の表）、`entities/`（Trip・Zone・Vendor）、`relationships.tmdl`、`entityRelationships.tmdl`
-   - 降車地の関係は表どうしの結合が 2 本目になるため、非アクティブな関係として定義し、エンティティの関係に名前を付けます。
-2. `python3 scripts/lab.py ontology --apply` で作成（既にあれば更新）し、`getDefinition` で読み戻します。
+1. 教材の `ontology-v2` スキルに従い、`python3 scripts/lab.py ontology` で新しい体験（V2）の定義（TMDL）を生成し、`.lab/ontology/` に保存して説明します（旧体験 V1 の JSON authoring は使いません）。
+   - `tables/`（バインド先の表と Data Agent 連携用の `ONT_*` パーティション注釈）、`entities/`（Trip・Zone・Vendor と各プロパティの説明）、`relationships.tmdl`、`entityRelationships.tmdl`（`label` と説明付き）
+   - `expressions.tmdl` には Lakehouse の **SQL 分析エンドポイントの接続文字列と ID** を設定し、降車地の関係（`rel_droppedOffIn`）は 2 本目の結合になるため `isActive: false` として定義します。
+2. `python3 scripts/lab.py ontology --apply` で SQL 分析エンドポイントのメタデータを同期（`refreshMetadata`）したうえで汎用 Items API から作成（既にあれば更新）し、`getDefinition` で全 13 パートを読み戻します。
 
 ✅ **期待する結果**
 
 ```json
 {
+  "sqlEndpointRefreshed": true,
   "ontology": "onto_taxi",
   "returnedParts": [".platform", "database.tmdl", "entities/Trip.tmdl", "entities/Vendor.tmdl", "entities/Zone.tmdl",
                     "entityRelationships.tmdl", "expressions.tmdl", "model.tmdl", "namespaces/default.tmdl", "relationships.tmdl", "..."]
@@ -101,11 +102,13 @@ onto_taxi に「Manhattan で乗車して Brooklyn で降車したトリップ�
 回答と、使われたエンティティ・関係を教えて。期待値と比べて。
 ```
 
-🤖 **Copilot の動き**: `fabric-skills` の `ontology-cli` スキルで、新しい体験の Ontology Agent（`ask_ontology`）に問い合わせます。
+🤖 **Copilot の動き**: 教材の `ontology-v2` スキルに従い、`python3 scripts/lab.py ontology-ask "<質問>"` で新しい体験（V2）の Ontology Agent MCP（`ontologyEndpoint`）に問い合わせます（先に `tools/list` で `ask_ontology` 対応を確認してから 1 回だけ実行し、応答を `.lab/ontology-last-answer.json` に保存します）。
 
-✅ **期待する結果**: **2,340 件**。回答に `Trip`・`Zone` と、`pickedUpIn`／`droppedOffIn` の 2 つの関係が使われていること。
+✅ **期待する結果**: **2,340 件**（売上合計も聞いた場合は **$42,944.85**）。回答に `Trip`・`Zone` と、`pickedUpIn`／`droppedOffIn` の 2 つの関係が使われていること。
 
-> Ontology の初回の問い合わせは準備に数分かかることがあります。「データがない」と返った場合は数分待って再質問します。
+> [!TIP]
+> - Ontology の初回の問い合わせは準備に 30〜90 秒ほどかかることがあり、作成直後は「データがない」と返る場合があります。その場合は 1〜2 分待ってから再送します。
+> - V2 Ontology を作成するとワークスペースに `onto_taxi_graph_<id>`（GraphModel）や Eventhouse が自動生成されます。API 配置のみの場合は GraphModel の `RefreshGraph` は不要で、`ask_ontology` がそのまま動作します。
 
 ---
 

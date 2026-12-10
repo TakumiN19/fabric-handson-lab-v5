@@ -112,6 +112,12 @@ def test_notebook_contract() -> None:
         problems = " / ".join(lab.check_notebook("nb_02_prepare_trips")["problems"])
         for expected in ["synapse_pyspark", "出力を消して", "%pip", "構文エラー", "GUID", "{{LAKEHOUSE_ID}}", "save_result"]:
             check(expected in problems, f"notebook check must report '{expected}' (got: {problems})")
+        nb08_bad = json.loads(lab.notebook_path("nb_08_create_agents", reference=True).read_text(encoding="utf-8"))
+        nb08_bad["cells"][1]["source"] = ['%pip install -q "fabric-data-agent-sdk==0.1.36a0"']
+        (temp / "nb" / "nb_08_create_agents.ipynb").write_text(json.dumps(nb08_bad), encoding="utf-8")
+        nb08_problems = " / ".join(lab.check_notebook("nb_08_create_agents")["problems"])
+        check("RunNotebook" in nb08_problems and "subprocess.check_call" in nb08_problems,
+              f"nb_08 check must guide away from %pip (got: {nb08_problems})")
     finally:
         lab.GENERATED_NOTEBOOKS = original
         for path in sorted(temp.rglob("*"), reverse=True):
@@ -176,12 +182,62 @@ def test_ontology() -> None:
         check(f"ref entity {entity}" in files["model.tmdl"], f"model.tmdl missing ref entity {entity}")
     for name, from_entity, to_entity, (from_table, from_col, to_table, to_col), active in lab.ONTOLOGY_RELATIONSHIPS:
         check(f"entityRelationship {name}\n" in files["entityRelationships.tmdl"], f"entity relationship {name}")
+        check(f"\tlabel: {name}\n" in files["entityRelationships.tmdl"], f"entity relationship {name} label")
         block = files["relationships.tmdl"].split(f"relationship rel_{name}\n", 1)[1].split("\n\n", 1)[0]
         check(f"fromColumn: {from_table}.{from_col}" in block and f"toColumn: {to_table}.{to_col}" in block, f"relationship rel_{name}")
         check(("isActive: false" in block) == (not active), f"relationship rel_{name} active flag")
+    check("/// Total amount charged" in files["entities/Trip.tmdl"], "Trip.tmdl must carry property descriptions")
+    bound_files = decode(lab.ontology_parts(
+        "onto_taxi", "server.datawarehouse.fabric.microsoft.com", "sql-endpoint-id",
+        workspace_id="ws-guid", lakehouse_id="lh-guid", lakehouse_name="taxi_lakehouse", workspace_name="student3",
+    ))
+    for table in lab.ONTOLOGY_TABLES:
+        tmdl = bound_files[f"tables/{table}.tmdl"]
+        for expected_ann in [
+            "annotation ONT_WorkspaceId = ws-guid",
+            "annotation ONT_ItemId = lh-guid",
+            "annotation ONT_ItemKind = Lakehouse",
+            "annotation ONT_ItemName = taxi_lakehouse",
+            "annotation ONT_WorkspaceName = student3",
+        ]:
+            check(expected_ann in tmdl, f"tables/{table}.tmdl missing {expected_ann}")
     notebook = lab.notebook_path("nb_07_prepare_ontology", reference=True).read_text(encoding="utf-8")
     for table, columns in lab.ONTOLOGY_TABLES.items():
         check(f'\\"{table}\\"' in notebook, f"nb_07 does not create {table}")
+    # Verify V1 ontology rejection gate and x-ms-operation-id LRO routing offline
+    seen_urls: list[str] = []
+
+    class FakeFabric(lab.Fabric):
+        def request(self, method: str, path_or_url: str, body=None, **kwargs):  # type: ignore[override]
+            seen_urls.append(path_or_url)
+            if path_or_url.endswith("/result"):
+                return 200, {}, {"definition": {"parts": parts}}
+            return 200, {}, {"status": "Succeeded"}
+
+        def item(self, workspace_id: str, item_type: str, name: str, *, required: bool = True):  # type: ignore[override]
+            return {"id": "onto-guid", "displayName": name, "type": item_type}
+
+    fake = FakeFabric({"tenant": "t", "workspace": "student3", "account": "a", "number": "3", "workspace_id": "ws"})
+    res = fake.lro(202, {"x-ms-operation-id": "op-123", "Location": "https://redirect.analysis.windows.net/v1/operations/op-123", "Retry-After": "0"}, {}, want_result=True)
+    check(seen_urls == [f"{lab.FABRIC_API}/operations/op-123", f"{lab.FABRIC_API}/operations/op-123/result"] and "definition" in res,
+          f"LRO must poll canonical x-ms-operation-id URL (got: {seen_urls})")
+    orig_token, orig_mcp = lab.token, lab.mcp_post
+    try:
+        lab.token = lambda resource, tenant: "fake-token"
+        mcp_calls: list[str] = []
+
+        def fake_mcp_v1(url, bearer, payload, session, **kwargs):
+            mcp_calls.append(payload["method"])
+            return {"tools": [{"name": "search_ontology"}]}, "s1"
+
+        lab.mcp_post = fake_mcp_v1
+        try:
+            lab.ask_ontology(fake, "ws", "onto_taxi", "How many trips?")
+            failures.append("ask_ontology must reject V1 ontology lacking ask_ontology tool")
+        except lab.LabError as error:
+            check("V1" in str(error) and mcp_calls == ["tools/list"], f"V1 gate must stop at tools/list (got: {mcp_calls}, {error})")
+    finally:
+        lab.token, lab.mcp_post = orig_token, orig_mcp
 
 
 # --------------------------------------------------------------------------- config & expected values
@@ -323,9 +379,26 @@ def test_student_parser() -> None:
         temp.unlink(missing_ok=True)
 
 
+def test_custom_skills_and_labs() -> None:
+    for skill_name in ("ontology-v2", "powerbi-digicho-dashboard-authoring"):
+        skill_path = ROOT / ".github" / "skills" / skill_name / "SKILL.md"
+        check(skill_path.exists(), f"missing custom skill {skill_path.relative_to(ROOT)}")
+        if skill_path.exists():
+            content = skill_path.read_text(encoding="utf-8")
+            check(content.startswith("---\n") and f"name: {skill_name}\n" in content and "description:" in content,
+                  f"{skill_name}: SKILL.md frontmatter invalid")
+    check((ROOT / ".github" / "skills" / "powerbi-digicho-dashboard-authoring" / "references" / "digicho-design-system.md").exists(),
+          "digicho-design-system.md reference missing")
+    for lab_file in ("labs/10-digicho-dashboard-skill.md", "labs/11-rayfin-app-ux.md"):
+        check((ROOT / lab_file).exists(), f"missing {lab_file}")
+    check(not (ROOT / "labs" / "optional-a-ux.md").exists(), "labs/optional-a-ux.md should be replaced by Lab 10 & Lab 11")
+    lab11 = (ROOT / "labs" / "11-rayfin-app-ux.md").read_text(encoding="utf-8")
+    check("export RAYFIN_TOKEN" not in lab11 and "rayfin_az.py" in lab11, "Lab 11 must use rayfin_az.py and never export RAYFIN_TOKEN")
+
+
 def main() -> int:
     for test in [test_notebooks, test_semantic_model, test_ontology, test_config, test_expected_values, test_markdown,
-                 test_scripts_and_secrets, test_student_parser]:
+                 test_custom_skills_and_labs, test_scripts_and_secrets, test_student_parser]:
         before = len(failures)
         test()
         print(f"{'PASS' if len(failures) == before else 'FAIL'} {test.__name__}")
