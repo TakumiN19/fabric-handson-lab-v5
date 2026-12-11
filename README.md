@@ -14,16 +14,37 @@ Fabric App（Rayfin）、さらに組織標準カスタムスキルによるレ�
 | Data Agent を比較 | 同じ指示で接続先だけ異なる 2 つの Agent を作成し、同じ質問で比較 |
 | Rayfin の認証を修正 | Codespaces でも止まらない認証ラッパーと、プロキシ不要の Data Agent チャット |
 | カスタムスキル拡張とアプリ UX | デジタル庁デザインをカスタムスキルとして重ねる Lab 10 と、デザインシステムでアプリライクに磨き込む Lab 11 を収録 |
+| Foundry へ拡張できる構成 | Lab 12（拡張予定）として、`onto_taxi` と Data Agent を Microsoft Foundry から再利用する経路を[全体像](#-全体像)に明示（現在は任意 B で先行体験） |
 | 期待値を一本化 | [`tests/expected/expected.json`](tests/expected/expected.json) に全 Lab の検証値を集約 |
 
 ## 🧭 全体像
+
+![Fabric ハンズオン Lab V5 全体アーキテクチャ（Lab 00〜11 と Lab 12 Microsoft Foundry 拡張）](labs/images/v5-overall-architecture.svg)
+
+GitHub Codespaces 上の GitHub Copilot CLI が、仕様書・公式プラグイン・プロジェクト スキル・補助コマンドで各自のワークスペースを操作します。
+データは **01 ソース → 02 メダリオン（Lakehouse → Warehouse）→ 03 Fabric IQ（`sm_taxi` と `onto_taxi` の 2 つの意味づけ）
+→ 04 Data Agent → 05 レポート・Fabric App** の順に流れます。右列の **Lab 12（拡張予定）** では、同じ意味づけを作り直さずに
+Microsoft Foundry から再利用します（図の生成元: [`scripts/dev/build_architecture_svg.py`](scripts/dev/build_architecture_svg.py)）。
 
 ```text
 Lab 00 準備 → 01 サインイン → 02 Notebook で加工 → 03 ショートカット → 04 Warehouse
       → 05 セマンティックモデル → 06 Power BI → 07 Ontology (V2) → 08 Data Agent 比較 → 09 Fabric App
       → 10 デジタル庁レポート（カスタムスキル拡張） → 11 アプリライクな UX 開発（Rayfin）
-                                                           └─ 任意 B: Foundry から Ontology を再利用
+      → 12 Microsoft Foundry 連携（拡張予定。現在は任意 B で先行体験）
 ```
+
+### Lab 12 への発展パス（Microsoft Foundry）
+
+Lab 12 では、Fabric で定義した業務の意味（`onto_taxi` と Data Agent）を Microsoft Foundry の Agent から再利用し、
+外部 AI アプリやマルチエージェントへ広げます。現在は [任意 B](labs/optional-b-foundry-ontology.md) で先行して体験できます。
+
+| 接続経路 | Fabric 側の接続先 | 使いどころ |
+|---|---|---|
+| ① Foundry IQ ナレッジベース | `onto_taxi`（Fabric IQ を知識源に） | ゼロコピーで再利用する推奨経路 |
+| ② Ontology MCP サーバー | `onto_taxi` のエンドポイント | Agent のツールとして直接照会 |
+| ③ Data Agent MCP | 公開済みの `taxi_ontology_agent`（`taxi_metrics_agent` も可） | 既存の Agent をそのまま呼ぶ（参考） |
+
+いずれも Azure サブスクリプション、Foundry プロジェクト、同じテナントのアカウントが必要で、追加費用が発生します。
 
 | # | ラボ | Fabric に残る成果物 | 目安 |
 |---|---|---|---|
@@ -40,7 +61,7 @@ Lab 00 準備 → 01 サインイン → 02 Notebook で加工 → 03 ショー�
 | 09 | [Fabric App（Rayfin）](labs/09-rayfin-app.md) | Fabric App `taxi-insights` | 35 分 |
 | 10 | [カスタムスキル拡張: デジタル庁デザインでレポートを作り直す](labs/10-digicho-dashboard-skill.md) | デジタル庁スタイルの `rpt_taxi_analysis`（退避版 `rpt_taxi_analysis_v1`） | 20 分 |
 | 11 | [アプリライクな UX 開発: Fabric App をデザインシステムで磨く](labs/11-rayfin-app-ux.md) | Midnight Dispatch 適用・クロスフィルタ＆書き込み連携版の `taxi-insights` | 35 分 |
-| 任意 B | [Microsoft Foundry から Ontology を再利用](labs/optional-b-foundry-ontology.md) | Foundry Agent（別ワークショップ） | 30〜60 分 |
+| 12（拡張予定）/ 任意 B | [Microsoft Foundry から Ontology を再利用](labs/optional-b-foundry-ontology.md) | Foundry Agent（別ワークショップ） | 30〜60 分 |
 | 📖 | [用語集](labs/glossary.md) | — | — |
 
 所要時間は暫定です（Lab 00〜09 で約 4 時間、Lab 10〜11 を含め約 5 時間）。リハーサル結果で更新してください。
@@ -100,7 +121,8 @@ Codespace では次のツールが検証済みバージョンで自動導入さ�
 
 | パス | 内容 |
 |---|---|
-| `labs/` | 受講者向け手順書（Lab 00〜11、任意 B、用語集） |
+| `labs/` | 受講者向け手順書（Lab 00〜11、任意 B ＝ Lab 12 の先行版、用語集） |
+| `labs/images/` | 手順書と README の画像（全体アーキテクチャ図 `v5-overall-architecture.svg` を含む） |
 | `.github/skills/` | プロジェクト専用のカスタムスキル（`ontology-v2`、`powerbi-digicho-dashboard-authoring`） |
 | `instructor/` | 講師向けの準備・運用手順 |
 | `reference/` | 手動コマンド、ローカル環境、認証トラブルシュート |
@@ -109,6 +131,7 @@ Codespace では次のツールが検証済みバージョンで自動導入さ�
 | `reference/notebooks/` | 生成対象 Notebook の模範解答（`--reference` で配置。いずれも `scripts/dev/build_notebooks.py` から生成） |
 | `scripts/lab.py` | Copilot が使う Fabric 操作コマンド（確認・配置・実行・検証） |
 | `scripts/rayfin_az.py` | Codespaces でも使える Rayfin の認証ラッパー |
+| `scripts/dev/build_architecture_svg.py` | README の全体アーキテクチャ図を再生成（文字はアウトライン化、配置の重なりを自動チェック。`--check` で差分確認） |
 | `scripts/doctor.py` | 読み取り専用の環境診断 |
 | `config/` | 開催設定（秘密情報なし）、Agent 定義、検証済みバージョン |
 | `samples/rayfin/` | Data Agent を呼ぶ Rayfin Function の参照実装 |

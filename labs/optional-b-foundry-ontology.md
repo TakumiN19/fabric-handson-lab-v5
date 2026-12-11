@@ -1,5 +1,8 @@
 # 任意 B — Microsoft Foundry から Ontology を再利用する
 
+> **Lab 12（拡張予定）の先行版です。** README の[全体アーキテクチャ図](../README.md#-全体像)の右列
+> 「Lab 12 — Microsoft Foundry 連携レイヤー」にあたる内容を、現時点ではこの任意 Lab で体験できます。
+
 所要時間: 30〜60 分　／　前提: [Lab 07](07-ontology.md) 完了、別途実施する Microsoft Foundry ワークショップの環境
 
 > **この Lab で作成した Ontology は、別途実施する Microsoft Foundry ワークショップからも再利用できます。**
