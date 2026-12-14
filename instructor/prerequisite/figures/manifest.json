@@ -1,0 +1,468 @@
+{
+  "schemaVersion": 1,
+  "skill": "0.15.1",
+  "generator": {
+    "node": "22.24.0",
+    "icu": "78.3",
+    "unicode": "17.0",
+    "zlib": "1.4-02826db",
+    "harfbuzz": "15.0.0"
+  },
+  "lang": "ja",
+  "profile": "document",
+  "fontsEmbedded": true,
+  "palette": {
+    "theme": "primary",
+    "name": {
+      "ja": "primary",
+      "en": "primary"
+    },
+    "appearance": "light",
+    "anchor": "ink",
+    "themeSha256": "8bc50622b5737b1434ba98fa5f690b51bc049cbd2b894e2742631a701463094a",
+    "location": "built-in",
+    "derived": false,
+    "notes": [],
+    "roles": {
+      "ink": "#1f2328",
+      "sub": "#59636e",
+      "background": "#ffffff",
+      "paper": "#f6f8fa",
+      "edge": "#57606a",
+      "arrow": "#57606a",
+      "stop": "#cf222e",
+      "blue.fill": "#e6f0fb",
+      "blue.stroke": "#0969da",
+      "purple.fill": "#f3eefc",
+      "purple.stroke": "#8250df",
+      "green.fill": "#e8f2eb",
+      "green.stroke": "#1a7f37",
+      "orange.fill": "#f8ede6",
+      "orange.stroke": "#bc4c00",
+      "red.fill": "#fae9ea",
+      "red.stroke": "#cf222e",
+      "teal.fill": "#e7f2f3",
+      "teal.stroke": "#0e7c86",
+      "yellow.fill": "#f5f0e6",
+      "yellow.stroke": "#9a6700",
+      "blue.text": "#0969da",
+      "blue.solid": "#0969da",
+      "blue.onSolid": "#ffffff",
+      "purple.text": "#8250df",
+      "purple.solid": "#8250df",
+      "purple.onSolid": "#ffffff",
+      "green.text": "#1a7f37",
+      "green.solid": "#1a7f37",
+      "green.onSolid": "#ffffff",
+      "orange.text": "#bc4c00",
+      "orange.solid": "#bc4c00",
+      "orange.onSolid": "#ffffff",
+      "red.text": "#cf222e",
+      "red.solid": "#cf222e",
+      "red.onSolid": "#ffffff",
+      "teal.text": "#0e7c86",
+      "teal.solid": "#0e7c86",
+      "teal.onSolid": "#ffffff",
+      "yellow.text": "#9a6700",
+      "yellow.solid": "#9a6700",
+      "yellow.onSolid": "#ffffff",
+      "edge.text": "#57606a",
+      "edge.solid": "#57606a",
+      "edge.onSolid": "#ffffff",
+      "stop.text": "#cf222e",
+      "stop.solid": "#cf222e",
+      "stop.onSolid": "#ffffff",
+      "anchor": "#1f2328",
+      "onAnchor": "#f0f6fc",
+      "onAnchorSub": "#b1bac4",
+      "anchorMark": "#ffffff",
+      "hairline": "#d0d7de",
+      "frame": "#8c959f",
+      "onAnchorRule": "#8c959f"
+    }
+  },
+  "licenses": [
+    "licenses/mona-sans-OFL.txt",
+    "licenses/noto-sans-jp-OFL.txt",
+    "licenses/octicons-MIT.txt"
+  ],
+  "figures": [
+    {
+      "id": "F01",
+      "slug": "01-devcontainer-vs-local-map",
+      "file": "01-devcontainer-vs-local-map.svg",
+      "title": "Dev Container の 4 層を、端末の権限に応じたローカル導入手段へ 1 対 1 で置き換える",
+      "desc": "Dev Container（既定）、ローカル標準（管理者権限あり）、管理者権限なし（貸与 PC 案）の 3 列を、言語ランタイムと Git、クラウド CLI（必須・任意）、npm グローバル CLI、プラグインと OS 差分の 4 行で対応付けた比較表。npm CLI・Fabric 側プラグイン（skills-for-fabric v0.3.23）・sqlcmd は config/versions.env の版で固定し、rayfin プラグインは指定リポジトリから導入、OS 基盤は互換版を導入して doctor.py で照合する。管理者権限なしの列は本ガイドの提案であり、Windows ローカルでは python3 シムと lab.py の az.cmd 対応を追加する（図 F02、図 F03）。",
+      "archetype": "columns",
+      "anchor": "none",
+      "profile": "document",
+      "lang": "ja",
+      "fingerprint": {
+        "theme": "primary",
+        "themeSha256": "8bc50622b5737b1434ba98fa5f690b51bc049cbd2b894e2742631a701463094a",
+        "appearance": "light",
+        "anchor": "ink",
+        "kind": "dense",
+        "profile": "document",
+        "roleMap": 2
+      },
+      "svgSha256": "d13ca26070b3d785caef3b0e7d4471b41f277691cbc74e2736a508edb4e56340",
+      "densitySvgSha256": "d13ca26070b3d785caef3b0e7d4471b41f277691cbc74e2736a508edb4e56340",
+      "bytes": 89458,
+      "fontsEmbedded": true,
+      "fontBytes": 53216,
+      "faces": [
+        {
+          "family": "ja",
+          "weight": 400,
+          "opsz": null,
+          "characters": 86,
+          "bytes": 16216
+        },
+        {
+          "family": "ja",
+          "weight": 700,
+          "opsz": null,
+          "characters": 66,
+          "bytes": 12876
+        },
+        {
+          "family": "latin",
+          "weight": 400,
+          "opsz": 18,
+          "characters": 45,
+          "bytes": 6324
+        },
+        {
+          "family": "latin",
+          "weight": 400,
+          "opsz": 20,
+          "characters": 57,
+          "bytes": 7848
+        },
+        {
+          "family": "latin",
+          "weight": 400,
+          "opsz": 22,
+          "characters": 23,
+          "bytes": 3492
+        },
+        {
+          "family": "latin",
+          "weight": 700,
+          "opsz": 22,
+          "characters": 24,
+          "bytes": 3764
+        },
+        {
+          "family": "latin",
+          "weight": 700,
+          "opsz": 38,
+          "characters": 13,
+          "bytes": 2696
+        }
+      ],
+      "texts": 49,
+      "counts": {
+        "texts": 49,
+        "icons": 9,
+        "lines": 0,
+        "data": 0
+      },
+      "anchors": 0,
+      "tones": [
+        "blue",
+        "orange"
+      ],
+      "toneAreas": {
+        "blue": 36640,
+        "orange": 36448
+      },
+      "mainTone": null,
+      "footerLines": 1,
+      "chips": [],
+      "refs": [
+        "F02",
+        "F03"
+      ],
+      "tags": [
+        "proposal"
+      ],
+      "errors": [],
+      "png": "01-devcontainer-vs-local-map.png",
+      "render": {
+        "svgSha256": "d13ca26070b3d785caef3b0e7d4471b41f277691cbc74e2736a508edb4e56340",
+        "pngSha256": "27643b37197f9ea267130b75df59b89047922d06ffcca566be3dd6d02bfa2773",
+        "browser": "159.0.4402.55",
+        "density": {
+          "ink": 0.1366,
+          "chars": 1051,
+          "texts": 49,
+          "elements": 106
+        },
+        "widthDelta": 0.00028,
+        "minTextPx": 18,
+        "errors": 0,
+        "warnings": 0,
+        "r05": 0
+      }
+    },
+    {
+      "id": "F02",
+      "slug": "02-setup-pipeline-flow",
+      "file": "02-setup-pipeline-flow.svg",
+      "title": "基盤導入・互換調整・プラグイン固定の 3 段で進め、doctor.py で確かめる",
+      "desc": "本ガイドで提案する setup-fabric-lab-local.ps1 の左から右への 3 段の工程図。PowerShell 起動から、第 1 段の基盤と固定 CLI 導入（ガイド Step 1・2・5：ExecutionPolicy 設定、Git・Python 3.12・Node 22・Azure CLI、npm グローバル CLI 3 種）、第 2 段の取得と Windows 互換調整（ガイド Step 3・4：リポジトリ取得、python3.cmd シム配置、lab.py の az.cmd 対応パッチ適用。理由は図 F03）、第 3 段のサインインとプラグイン登録（ガイド Step 6：copilot login 後に skills-for-fabric v0.3.23 と 3 プラグインを有効化）を経て、Step 7 の doctor.py で FAIL 0 件を確認し Lab 00-5・Lab 01 へ進む。下の注意帯で、CLI 準備・接続における copilot login と Lab 01-1 の az login は本人が承認することを示す。",
+      "archetype": "pipeline",
+      "anchor": "dark-hub",
+      "profile": "document",
+      "lang": "ja",
+      "fingerprint": {
+        "theme": "primary",
+        "themeSha256": "8bc50622b5737b1434ba98fa5f690b51bc049cbd2b894e2742631a701463094a",
+        "appearance": "light",
+        "anchor": "ink",
+        "kind": "dense",
+        "profile": "document",
+        "roleMap": 2
+      },
+      "svgSha256": "58430a0e97ba0773a6d3d14ee4e833f488454a1699be218d394f5a1ed74cb4cb",
+      "densitySvgSha256": "58430a0e97ba0773a6d3d14ee4e833f488454a1699be218d394f5a1ed74cb4cb",
+      "bytes": 100696,
+      "fontsEmbedded": true,
+      "fontBytes": 59656,
+      "faces": [
+        {
+          "family": "ja",
+          "weight": 400,
+          "opsz": null,
+          "characters": 118,
+          "bytes": 22036
+        },
+        {
+          "family": "ja",
+          "weight": 700,
+          "opsz": null,
+          "characters": 59,
+          "bytes": 12408
+        },
+        {
+          "family": "latin",
+          "weight": 400,
+          "opsz": 18,
+          "characters": 42,
+          "bytes": 5956
+        },
+        {
+          "family": "latin",
+          "weight": 400,
+          "opsz": 20,
+          "characters": 50,
+          "bytes": 6880
+        },
+        {
+          "family": "latin",
+          "weight": 400,
+          "opsz": 22,
+          "characters": 20,
+          "bytes": 3564
+        },
+        {
+          "family": "latin",
+          "weight": 700,
+          "opsz": 20,
+          "characters": 3,
+          "bytes": 1516
+        },
+        {
+          "family": "latin",
+          "weight": 700,
+          "opsz": 22,
+          "characters": 4,
+          "bytes": 1476
+        },
+        {
+          "family": "latin",
+          "weight": 700,
+          "opsz": 24,
+          "characters": 22,
+          "bytes": 3544
+        },
+        {
+          "family": "latin",
+          "weight": 700,
+          "opsz": 38,
+          "characters": 10,
+          "bytes": 2276
+        }
+      ],
+      "texts": 63,
+      "counts": {
+        "texts": 63,
+        "icons": 7,
+        "lines": 4,
+        "data": 0
+      },
+      "anchors": 1,
+      "tones": [
+        "blue",
+        "green",
+        "orange"
+      ],
+      "toneAreas": {
+        "orange": 167920,
+        "green": 167733,
+        "blue": 158331
+      },
+      "mainTone": null,
+      "footerLines": 1,
+      "chips": [],
+      "refs": [
+        "F03"
+      ],
+      "tags": [
+        "proposal"
+      ],
+      "errors": [],
+      "png": "02-setup-pipeline-flow.png",
+      "render": {
+        "svgSha256": "58430a0e97ba0773a6d3d14ee4e833f488454a1699be218d394f5a1ed74cb4cb",
+        "pngSha256": "b73847fd8d1082d79e421f195abe2dadd509ceb5e1355ac8b593f33cbe0f9b89",
+        "browser": "159.0.4402.55",
+        "density": {
+          "ink": 0.5191,
+          "chars": 910,
+          "texts": 63,
+          "elements": 112
+        },
+        "widthDelta": 0.00151,
+        "minTextPx": 18,
+        "errors": 0,
+        "warnings": 0,
+        "r05": 0
+      }
+    },
+    {
+      "id": "F03",
+      "slug": "03-windows-pitfalls-and-fixes",
+      "file": "03-windows-pitfalls-and-fixes.svg",
+      "title": "Windows ローカルで止まる 4 つの非互換を、シムと冪等パッチで事前に解消する",
+      "desc": "Windows ローカル環境で発生する 4 つの症状について、左から症状、原因、本手順・スクリプトの対策を矢印で結んだ表。1 つ目は lab.py が az.cmd を解決できず FileNotFoundError になる問題への shutil.which パッチ適用、2 つ目は公式 Python 3.12 が python3.exe を導入せず Microsoft Store 別名が先行する問題への python3.cmd シム配置、3 つ目は Windows PowerShell 5.1 の実行ポリシーが Restricted のときに .ps1 が阻止される問題への CurrentUser RemoteSigned 設定、4 つ目は WAM 認証混線と旧 SQLCMD.EXE 競合へのデバイスコード認証と Microsoft.Sqlcmd 指定。",
+      "archetype": "rows",
+      "anchor": "none",
+      "profile": "document",
+      "lang": "ja",
+      "fingerprint": {
+        "theme": "primary",
+        "themeSha256": "8bc50622b5737b1434ba98fa5f690b51bc049cbd2b894e2742631a701463094a",
+        "appearance": "light",
+        "anchor": "ink",
+        "kind": "dense",
+        "profile": "document",
+        "roleMap": 2
+      },
+      "svgSha256": "d1d5b9004200e4b5ecd010ba5c2e30d661d7c8992b2a8a1d3e46373a4005496b",
+      "densitySvgSha256": "d1d5b9004200e4b5ecd010ba5c2e30d661d7c8992b2a8a1d3e46373a4005496b",
+      "bytes": 90074,
+      "fontsEmbedded": true,
+      "fontBytes": 56564,
+      "faces": [
+        {
+          "family": "ja",
+          "weight": 400,
+          "opsz": null,
+          "characters": 97,
+          "bytes": 18100
+        },
+        {
+          "family": "ja",
+          "weight": 700,
+          "opsz": null,
+          "characters": 69,
+          "bytes": 13772
+        },
+        {
+          "family": "latin",
+          "weight": 400,
+          "opsz": 18,
+          "characters": 37,
+          "bytes": 5472
+        },
+        {
+          "family": "latin",
+          "weight": 400,
+          "opsz": 20,
+          "characters": 59,
+          "bytes": 8204
+        },
+        {
+          "family": "latin",
+          "weight": 400,
+          "opsz": 22,
+          "characters": 15,
+          "bytes": 2720
+        },
+        {
+          "family": "latin",
+          "weight": 700,
+          "opsz": 22,
+          "characters": 10,
+          "bytes": 2344
+        },
+        {
+          "family": "latin",
+          "weight": 700,
+          "opsz": 24,
+          "characters": 25,
+          "bytes": 3736
+        },
+        {
+          "family": "latin",
+          "weight": 700,
+          "opsz": 38,
+          "characters": 9,
+          "bytes": 2216
+        }
+      ],
+      "texts": 30,
+      "counts": {
+        "texts": 30,
+        "icons": 4,
+        "lines": 8,
+        "data": 0
+      },
+      "anchors": 0,
+      "tones": [
+        "orange"
+      ],
+      "toneAreas": {
+        "orange": 289159
+      },
+      "mainTone": "orange",
+      "footerLines": 1,
+      "chips": [],
+      "refs": [],
+      "tags": [
+        "proposal"
+      ],
+      "errors": [],
+      "png": "03-windows-pitfalls-and-fixes.png",
+      "render": {
+        "svgSha256": "d1d5b9004200e4b5ecd010ba5c2e30d661d7c8992b2a8a1d3e46373a4005496b",
+        "pngSha256": "a64afd12fa728cd67024e8ff7c0a8fe62c5df771af3837346513f10df87482f8",
+        "browser": "159.0.4402.55",
+        "density": {
+          "ink": 0.2559,
+          "chars": 701,
+          "texts": 30,
+          "elements": 80
+        },
+        "widthDelta": 0.00014,
+        "minTextPx": 18,
+        "errors": 0,
+        "warnings": 0,
+        "r05": 0
+      }
+    }
+  ]
+}
